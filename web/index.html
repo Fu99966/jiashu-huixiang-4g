@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>养老无屏陪伴盒 · 本地控制台</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --ink: #1f2933;
+      --muted: #616e7c;
+      --line: #e6dfd5;
+      --brand: #2a6f68;
+      --brand-soft: #e6f2f0;
+      --warm: #d97706;
+      --warm-soft: #fef3c7;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --err: #b91c1c;
+      --err-soft: #fee2e2;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(31, 41, 51, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 40px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .title p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #ece8e1;
+      color: var(--muted);
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warm-soft); color: var(--warm); }
+    .badge.err { background: var(--err-soft); color: var(--err); }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+    }
+
+    .grid-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .metric-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .metric-value {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .metric-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-warm { background: var(--warm); color: #fff; }
+    .btn-soft { background: var(--brand-soft); color: var(--brand); }
+    .btn-ghost { background: #f1ede6; color: var(--ink); }
+    .btn-big {
+      width: 100%;
+      padding: 15px 18px;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    input, select {
+      flex: 1;
+      border: 1px solid #d5cec2;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fdfcfa;
+      color: var(--ink);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--brand); background: #fff; }
+
+    .section-sep {
+      border-top: 1px solid var(--line);
+      margin: 16px 0;
+      padding-top: 16px;
+    }
+
+    .logs {
+      background: #171c22;
+      color: #d7e2ec;
+      border-radius: 12px;
+      padding: 12px 14px;
+      height: 360px;
+      overflow-y: auto;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .log-line { white-space: pre-wrap; word-break: break-all; }
+    .log-ts { color: #7f91a3; margin-right: 6px; }
+    .log-src { display: inline-block; width: 38px; font-weight: 700; }
+    .src-MCU { color: #5eead4; }
+    .src-WEB { color: #fcd34d; }
+    .src-SYS { color: #93c5fd; }
+    .src-ERR { color: #fca5a5; }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #1f2933;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .chart-box {
+      margin-top: 10px;
+      height: 54px;
+    }
+    svg.spark { width: 100%; height: 54px; display: block; }
+    .call-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      font-weight: 700;
+      font-size: 16px;
+      box-shadow: var(--shadow);
+    }
+    .call-banner.ringing {
+      display: flex;
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      color: #92400e;
+      animation: pulse 1.2s infinite;
+    }
+    .call-banner.active {
+      display: flex;
+      background: #dcfce7;
+      border: 2px solid #16a34a;
+      color: #166534;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>养老无屏陪伴盒 · 本地管理台</h1>
+        <p>STM32 NUCLEO-F413ZH + 移远 EC200U 纯双板实机直连（无云本地运行）</p>
+      </div>
+      <div class="badges">
+        <span id="b-mcu" class="badge"><span class="dot"></span>白板串口</span>
+        <span id="b-4g" class="badge"><span class="dot"></span>4G 网络</span>
+        <span id="b-volte" class="badge"><span class="dot"></span>VoLTE 语音</span>
+        <span id="b-tap" class="badge"><span class="dot"></span>轻拍重听</span>
+      </div>
+    </header>
+
+    <div id="call-banner" class="call-banner">
+      <span id="call-banner-text">家人来电话了！</span>
+      <button id="call-banner-btn" class="btn-primary" onclick="callApi('/api/action/button')">立即接听</button>
+    </div>
+
+    <section class="grid-metrics">
+      <div class="card">
+        <div class="metric-label">室内温度（板载 AH20-F）</div>
+        <div class="metric-value" id="m-temp">-- ℃</div>
+        <div class="metric-sub" id="m-temp-sub">等待传感器读数…</div>
+        <div class="chart-box"><svg class="spark" id="spark-temp"></svg></div>
+      </div>
+      <div class="card">
+        <div class="metric-label">室内湿度</div>
+        <div class="metric-value" id="m-hum">-- %</div>
+        <div class="metric-sub">每 10 秒自动刷新 · 短信发「查」同步回复</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">4G 信号与运营商</div>
+        <div class="metric-value" id="m-csq">--</div>
+        <div class="metric-sub" id="m-carrier">正在查询网络制式…</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">设备时钟（北京时间）</div>
+        <div class="metric-value" id="m-time" style="font-size:20px;padding-top:6px;">--</div>
+        <div class="metric-sub" id="m-time-sub">4G 自动校时状态：--</div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <h2>设备控制与联系人管理</h2>
+
+        <button class="btn-primary btn-big" onclick="callApi('/api/action/button')">
+          一键模拟蓝色按键（拨号 / 接听 / 挂断）
+        </button>
+
+        <div class="section-sep">
+          <div class="metric-label">语音播报测试（直接通过 8 Ω 喇叭念出）</div>
+          <div class="field">
+            <input id="tts-input" type="text" maxlength="60" placeholder="输入中文内容，例如：晚上好，记得按时喝水吃药" value="晚上好，陪伴盒运行正常" />
+            <button class="btn-warm" onclick="sendTts()">立即播报</button>
+          </div>
+        </div>
+
+        <div class="section-sep">
+          <div class="metric-label">家人联系人配置（写入 STM32 内部 Flash，断电不丢 · 当前 1 号位：<strong id="m-ph1">--</strong>）</div>
+          <div class="field">
+            <select id="phone-slot" style="max-width:110px;">
+              <option value="1">1号 管理员</option>
+              <option value="2">2号 联系人</option>
+              <option value="3">3号 联系人</option>
+            </select>
+            <input id="phone-num" type="text" placeholder="11位手机号（填 - 清除）" />
+            <button class="btn-primary" onclick="savePhone()">保存并重启</button>
+          </div>
+        </div>
+
+        <div class="section-sep">
+          <div class="metric-label">设备维护</div>
+          <div class="btn-row">
+            <button class="btn-soft" onclick="callApi('/api/action/clock')">同步电脑北京时间</button>
+            <button class="btn-ghost" onclick="callApi('/api/action/reboot')">软重启白板</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          实时串口日志
+          <button class="btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="clearLogs()">清空</button>
+        </h2>
+        <div class="logs" id="log-box"></div>
+        <div class="metric-sub" id="m-ports" style="margin-top:10px;">串口：--</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    async function callApi(url, body = {}) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        showToast(data.message || (data.ok ? '操作成功' : '操作失败'));
+        poll();
+      } catch (e) {
+        showToast('请求失败：' + e.message);
+      }
+    }
+
+    function sendTts() {
+      const text = document.getElementById('tts-input').value.trim();
+      if (!text) return showToast('请先输入要播报的内容');
+      callApi('/api/action/tts', { text });
+    }
+
+    function savePhone() {
+      const slot = Number(document.getElementById('phone-slot').value);
+      const number = document.getElementById('phone-num').value.trim();
+      if (!number) return showToast('请输入手机号或 -');
+      callApi('/api/config/phone', { slot, number });
+      document.getElementById('phone-num').value = '';
+    }
+
+    async function clearLogs() {
+      await callApi('/api/logs/clear');
+      document.getElementById('log-box').innerHTML = '';
+    }
+
+    function setBadge(id, ok, text, warn = false) {
+      const el = document.getElementById(id);
+      el.className = 'badge ' + (ok ? 'ok' : (warn ? 'warn' : 'err'));
+      el.innerHTML = '<span class="dot"></span>' + text;
+    }
+
+    function drawSpark(history) {
+      const svg = document.getElementById('spark-temp');
+      if (!history || history.length < 2) { svg.innerHTML = ''; return; }
+      const vals = history.map(h => h.temp);
+      const min = Math.min(...vals) - 0.5;
+      const max = Math.max(...vals) + 0.5;
+      const w = svg.clientWidth || 200, h = 50;
+      const pts = vals.map((v, i) => {
+        const x = (i / (vals.length - 1)) * w;
+        const y = h - ((v - min) / (max - min || 1)) * (h - 8) - 4;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `<polyline fill="none" stroke="#2a6f68" stroke-width="2.2" points="${pts}" />`;
+    }
+
+    let lastLogCount = 0;
+    async function poll() {
+      try {
+        const res = await fetch('/api/state');
+        const { state, logs, history } = await res.json();
+
+        setBadge('b-mcu', state.mcu_connected, state.mcu_connected ? `白板已连 (${state.mcu_port})` : '白板未连接');
+        setBadge('b-4g', state.registered, state.registered ? '4G 已入网' : '4G 搜索中', true);
+        setBadge('b-volte', state.volte, state.volte ? 'VoLTE 就绪' : 'VoLTE 待确认', true);
+        setBadge('b-tap', state.tap_ok, state.tap_ok ? '轻拍重听就绪' : '轻拍未检出', true);
+
+        document.getElementById('m-temp').textContent = state.temp_c !== null ? `${state.temp_c.toFixed(1)} ℃` : '-- ℃';
+        document.getElementById('m-temp-sub').textContent = state.aht_ok ? '板载 AH20-F 读数正常' : '等待传感器读数…';
+        document.getElementById('m-hum').textContent = state.humidity !== null ? `${state.humidity} %` : '-- %';
+        document.getElementById('m-csq').textContent = state.csq !== null ? `CSQ ${state.csq}` : '--';
+        document.getElementById('m-carrier').textContent = state.carrier || '--';
+        document.getElementById('m-time').textContent = state.device_time_str || '--';
+        document.getElementById('m-time-sub').textContent = state.clock_synced ? '已自动同步 4G 基站时间' : '等待 4G 自动校时';
+        document.getElementById('m-ph1').textContent = state.phone1_set ? '已配置' : '未配置';
+        document.getElementById('m-ports').textContent = `白板串口：${state.mcu_port} ｜ 黑板 AT 口：${state.at_port} ｜ 最近心跳：${state.last_seen || '--'}`;
+
+        const banner = document.getElementById('call-banner');
+        const bText = document.getElementById('call-banner-text');
+        const bBtn = document.getElementById('call-banner-btn');
+        if (state.ringing) {
+          banner.className = 'call-banner ringing';
+          const numText = state.stranger_num ? `（${state.stranger_num}）` : '';
+          bText.textContent = state.stranger_ringing
+            ? `📞 陌生来电${numText}！白板绿灯快闪 + 蓝灯双闪`
+            : '📞 家人来电话了！白板绿灯快闪 + 蓝灯双闪';
+          bBtn.textContent = '立即接听';
+          bBtn.className = 'btn-warm';
+          if (!window._wasRinging && 'speechSynthesis' in window) {
+            const digits = (state.stranger_num || '').replace(/\D/g, '').split('').join(' ');
+            const utter = new SpeechSynthesisUtterance(
+              state.stranger_ringing
+                ? (digits ? `陌生来电，号码是 ${digits}` : '陌生来电，号码未知')
+                : '家里来电话了，请按一下接听'
+            );
+            utter.lang = 'zh-CN';
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(utter);
+          }
+          window._wasRinging = true;
+        } else if (state.in_call) {
+          window._wasRinging = false;
+          banner.className = 'call-banner active';
+          bText.textContent = '🔊 正在拨号 / 通话中（使用 8 Ω 喇叭与板载 MIC1）';
+          bBtn.textContent = '挂断电话';
+          bBtn.className = 'btn-primary';
+        } else {
+          window._wasRinging = false;
+          banner.className = 'call-banner';
+        }
+
+        drawSpark(history);
+
+        const box = document.getElementById('log-box');
+        const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+        box.innerHTML = logs.map(l =>
+          `<div class="log-line"><span class="log-ts">${l.ts}</span><span class="log-src src-${l.src}">${l.src}</span>${l.msg.replace(/</g,'&lt;')}</div>`
+        ).join('');
+        if (atBottom || logs.length !== lastLogCount) box.scrollTop = box.scrollHeight;
+        lastLogCount = logs.length;
+      } catch (e) {}
+    }
+
+    poll();
+    setInterval(poll, 1200);
+  </script>
+</body>
+</html>
